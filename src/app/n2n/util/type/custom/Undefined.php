@@ -69,4 +69,8 @@ class Undefined {
 
 		return Undefined::val();
 	}
+
+	static function filterArray(array $array): array {
+		return array_filter($array, fn($v) => self::isNot($v));
+	}
 }

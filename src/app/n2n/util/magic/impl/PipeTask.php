@@ -36,7 +36,7 @@ class PipeTask implements MagicTask {
 				throw new IllegalStateException('Invalid step type: ' . get_class($step));
 			}
 
-			$lastTaskResult = $this->tryInvoke($invokeClosure, $key + 1, $invokeClosure);
+			$lastTaskResult = $this->tryInvoke($invokeClosure, $key + 1, $step);
 
 			if (!$lastTaskResult->isValid()) {
 				return $lastTaskResult;

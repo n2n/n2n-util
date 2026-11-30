@@ -51,4 +51,15 @@ class UndefinedTest extends TestCase {
 		$this->assertNull(Undefined::coalesce(null, 'holeradio'));
 		$this->assertNull(Undefined::coalesce(Undefined::val(), null, 'holeradio'));
 	}
+
+	function testFilterArray(): void {
+		$this->assertSame([], Undefined::filterArray([]));
+		$this->assertSame([], Undefined::filterArray([Undefined::val(), Undefined::val()]));
+		$this->assertSame(['a' => 1, 'b' => 'holeradio'],
+				Undefined::filterArray(['a' => 1, 'b' => 'holeradio']));
+		$this->assertSame(['a' => 1, 'c' => null],
+				Undefined::filterArray(['a' => 1, 'b' => Undefined::val(), 'c' => null]));
+		$this->assertSame([0 => 0, 2 => false],
+				Undefined::filterArray([0, Undefined::val(), false, Undefined::val()]));
+	}
 }
