@@ -281,7 +281,7 @@ class Url implements \JsonSerializable, Stringable {
 	/**
 	 * @param mixed $expression
 	 * @return Url
-	 *@throws \InvalidArgumentException
+	 * @throws \InvalidArgumentException
 	 */
 	public static function create(mixed $expression, bool $lenient = false): Url {
 		if ($expression instanceof Url) {
@@ -316,7 +316,7 @@ class Url implements \JsonSerializable, Stringable {
 								isset($uriMap['pass']) ? rawurldecode($uriMap['pass']) : null)
 						: null,
 				isset($uriMap['path']) ? Path::create($uriMap['path'], $lenient) : null,
-				isset($uriMap['query']) ? Query::create($uriMap['query']) : null,
+				isset($uriMap['query']) ? Query::create($uriMap['query'], $lenient) : null,
 				$uriMap['fragment'] ?? null);
 	}
 

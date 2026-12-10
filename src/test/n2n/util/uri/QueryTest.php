@@ -25,4 +25,15 @@ class QueryTest extends TestCase  {
 		$this->assertTrue(true, $q2->isEmpty());
 		
 	}
+
+	function testCreateFail(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		Query::create('p1=v1&p2=v2 not valid');
+	}
+
+	function testCreateLenient(): void {
+
+		$this->assertSame(['p1' => 'v1', 'p2' => 'v2 not valid'],
+				Query::create('p1=v1&p2=v2 not valid', true)->toArray());
+	}
 }

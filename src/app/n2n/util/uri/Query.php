@@ -127,7 +127,7 @@ class Query {
 // 		return $str . '=' . urlencode($value);
 // 	}
 
-	public static function create(mixed $expression): Query {
+	public static function create(mixed $expression, bool $lenient = false): Query {
 		if ($expression === null) {
 			return new Query(array());
 		}
@@ -138,6 +138,11 @@ class Query {
 	
 		if (is_array($expression)) {
 			return new Query($expression);
+		}
+
+		if (!$lenient && false === filter_var('http://example.com?' . $expression,
+					FILTER_VALIDATE_URL, FILTER_FLAG_QUERY_REQUIRED)) {
+			throw new \InvalidArgumentException('Invalid query string: ' . $expression);
 		}
 	
 		$attrs = [];
