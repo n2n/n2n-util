@@ -29,7 +29,7 @@ class HashUtils {
 			return null;
 		}
 
-		$hash = self::baseConvert(md5($str), 16, 36);
+		$hash = BcMathUtils::baseConvert(md5($str), 16, 36);
 		if ($length === null) {
 			return $hash;
 		}
@@ -41,7 +41,7 @@ class HashUtils {
 			return null;
 		}
 
-		$hash = self::baseConvert(sha1($str), 16, 36);
+		$hash = BcMathUtils::baseConvert(sha1($str), 16, 36);
 		if ($length === null) {
 			return $hash;
 		}
@@ -53,7 +53,7 @@ class HashUtils {
 			return null;
 		}
 
-		$hash = self::baseConvert(hash('sha256', $str), 16, 36);
+		$hash = BcMathUtils::baseConvert(hash('sha256', $str), 16, 36);
 		if ($length === null) {
 			return $hash;
 		}
@@ -65,7 +65,7 @@ class HashUtils {
 			return base_convert(uniqid(), 16, 36);
 		}
 
-		return self::baseConvert(str_replace('.', '', uniqid('', true)), 16, 36);
+		return BcMathUtils::baseConvert(str_replace('.', '', uniqid('', true)), 16, 36);
 	}
 	
 	private static function baseConvert(string $str, int $fromBase, int $toBase): string {
