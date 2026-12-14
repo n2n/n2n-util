@@ -141,6 +141,17 @@ class IoUtilsTest extends TestCase {
 		$this->assertEquals($contents[0], self::TEST_FILE_DATA);
 	}
 
+	public function testFileFlags() {
+		$path = self::TEST_DIR . '/testFileFlags';
+		IoUtils::putContents($path, "a\n\nb\n");
+		try {
+			$this->assertSame(["a\n", "\n", "b\n"], IoUtils::file($path));
+			$this->assertSame(['a', 'b'], IoUtils::file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
+		} finally {
+			IoUtils::unlink($path);
+		}
+	}
+
 	public function testFileNotFound() {
 		$this->expectException(FileOperationException::class);
 		IoUtils::file('asdf');

@@ -277,14 +277,16 @@ class IoUtils {
 		}
 	}
 	/**
+	 * Reads a file into an array of lines, like {@see file()}.
 	 *
 	 * @param string $path
-	 * @return string
+	 * @param int $flags
+	 * @return string[]
 	 * @throws IoException
 	 */
-	public static function file(string $path) {
+	public static function file(string $path, int $flags = 0) {
 		try {
-			return ExUtils::convertTriggeredErrors(fn () => file($path));
+			return ExUtils::convertTriggeredErrors(fn () => file($path, $flags));
 		} catch (\Throwable $e) {
 			throw new FileOperationException('File of \'' . $path . '\' failed. Reason: ' . $e->getMessage(),
 					null, $e);
