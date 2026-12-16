@@ -45,4 +45,25 @@ class UrlTest extends TestCase {
 		$this->assertSame('p@ss', $url->getAuthority()->getPassword());
 		$this->assertSame('https://user%20name:p%40ss@example.test/a', (string) $url->chPath('/a'));
 	}
+
+	function testPathEncoding(): void {
+		try {
+			$url = Url::create(' javascript:alert(1)');
+			$this->fail('not acceptable scheme');
+		} catch (\Throwable $e) {
+			$this->assertInstanceOf('InvalidArgumentException', $e);
+		}
+
+		$url = Url::create('javascript:alert(1)', true);
+		$this->assertSame('javascript', $url->getScheme());
+
+		$url = Url::create("java\tscript:alert(1)", true);
+		$this->assertFalse($url->hasScheme());
+		$this->assertSame('java_script%3Aalert%281%29', (string) $url->getPath());
+		$this->assertSame('java_script%3Aalert%281%29', $url->__toString());
+
+		$url = Url::create('JaVaScRiPt:alert%281%29');
+		$this->assertSame('JaVaScRiPt', $url->getScheme());
+		$this->assertSame('JaVaScRiPt:alert%281%29', $url->__toString());
+	}
 }

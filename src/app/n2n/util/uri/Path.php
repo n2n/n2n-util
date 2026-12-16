@@ -29,8 +29,10 @@ class Path {
 	const DELIMITER = '/';
 // 	const SPECIAL_CHARS = array(':', '?', '#', '[', ']', '@');
 	
-	private ?array $pathParts;
-	private ?string $str = null;
+	/**
+	 * @var string[] unencoded path parts
+	 */
+	private array $pathParts;
 	private bool $leadingDelimiter;
 	private bool $endingDelimiter;
 	
@@ -67,26 +69,12 @@ class Path {
 		}
 	}
 	
-	private function setStr(string $str): void {
-		$this->pathParts = null;
-		$this->str = (string) $str;
-	}
-	
-	private function setPathParts(array $pathParts): void {
-		$this->pathParts = $pathParts;
-		$this->str = null;
-	}
-	
 	public function isEmpty(bool $checkDelimiters = false): bool {
 		if ($checkDelimiters && ($this->leadingDelimiter || $this->endingDelimiter)) {
-			return true;
+			return false;
 		}
-		
-		if  ($this->pathParts !== null) {
-			return empty($this->pathParts);
-		}
-		
-		return 0 == mb_strlen($this->str);
+
+		return empty($this->pathParts);
 	}
 	
 	public function hasLeadingDelimiter(): bool {
@@ -101,16 +89,6 @@ class Path {
 	 * @return string[]
 	 */
 	public function getPathParts(): array {
-		if ($this->pathParts !== null) {
-			return $this->pathParts;
-		}
-		
-		$this->pathParts = array();
-		foreach (explode(self::DELIMITER, $this->str) as $pathPart) {
-			if (mb_strlen($pathPart) === 0) continue;
-			
-			$this->pathParts[] = urldecode($pathPart);
-		}
 		return $this->pathParts;
 	}
 		
@@ -146,24 +124,11 @@ class Path {
 		throw new IllegalStateException('Path empty');
 	}
 	
+	/**
+	 * @return string[] RFC 3986 encoded path parts (uppercase percent-encoding, unreserved chars unencoded)
+	 */
 	public function toEncodedArray(): array {
-		$encArray = array();
-		
-		if ($this->str !== null) {
-			foreach (explode(self::DELIMITER, $this->str) as $pathPart) {
-				if (mb_strlen($pathPart) === 0) continue;
-					
-				$encArray[] = $pathPart;
-			}
-			
-			return $encArray;
-		}	
-
-		foreach ($this->pathParts as $pathPart) {
-			$encArray[] = rawurlencode($pathPart);
-		}
-		
-		return $encArray;
+		return array_map('rawurlencode', $this->pathParts);
 	}
 
 	public function size(): int {
@@ -191,12 +156,8 @@ class Path {
 			return $realStr;
 		}
 	
-		if ($this->str !== null) {
-			$realStr .= $this->str;		
-		} else {
-			$realStr .= $this->str = implode(self::DELIMITER, $this->toEncodedArray());
-		}
-		
+		$realStr .= implode(self::DELIMITER, $this->toEncodedArray());
+
 		return $realStr . ($endingDelimiter ? self::DELIMITER : '');
 	}
 	
@@ -220,47 +181,36 @@ class Path {
 	 * @return \n2n\util\uri\Path
 	 */
 	public function ext(mixed ...$pathPartExts): Path {
-		if (empty($pathPartExts)) return $this;
+		if (empty($pathPartExts)) {
+			return $this;
+		}
 		
 //		ArgUtils::valArray($pathPartExts, ['scalar', Path::class, 'array', null]);
 		
 		$leadingDelimiter = false;
 		$endingDelimiter = false;
-		$pathExtStr = null;
-		
+		$extPathParts = [];
+
 		foreach ($pathPartExts as $part) {
-			$part = Path::create($part);
-						
-			if ($pathExtStr === null && !$leadingDelimiter) {
+			$part = Path::create($part, true);
+
+			if (empty($extPathParts) && !$leadingDelimiter) {
 				$leadingDelimiter = $part->hasLeadingDelimiter();
 			}
 			$endingDelimiter = $part->hasEndingDelimiter();
-			
-			if ($part->isEmpty()) continue;
-			
-			if ($pathExtStr !== null) {
-				$pathExtStr .= Path::DELIMITER;
+
+			if ($part->isEmpty()) {
+				continue;
 			}
-			$pathExtStr .= $part->toRealString(false, false);
+
+			array_push($extPathParts, ...$part->getPathParts());
 		}
-		
-		if ($pathExtStr === null || !strlen($pathExtStr)) {
+
+		if (empty($extPathParts)) {
 			return $this->chEndingDelimiter($this->endingDelimiter || $leadingDelimiter);
 		}
-		
-		if ($this->isEmpty()) {
-			$newPath = new Path(array());
-			$newPath->setStr($pathExtStr);
-			$newPath->leadingDelimiter = $leadingDelimiter || $this->hasLeadingDelimiter();
-			$newPath->endingDelimiter = $endingDelimiter;
-		}
-		
-		$newPath = new Path(array());
-		$newPath->setStr($this->toRealString(false, true) . $pathExtStr);
-		$newPath->leadingDelimiter = $this->leadingDelimiter;
-		$newPath->endingDelimiter = $endingDelimiter;
-		
-		return $newPath;
+
+		return new Path(array_merge($this->pathParts, $extPathParts), $this->leadingDelimiter, $endingDelimiter);
 	}
 	
 	/**
@@ -396,19 +346,13 @@ class Path {
 			return new Path(array());
 		}
 		
-		$path = null;
-		if (self::validatePathString($expression)) {
-			$path = new Path(array());
-			$path->setStr(trim($expression, self::DELIMITER));
-		} else if ($lenient) {
-			$path = new Path(explode(self::DELIMITER, urldecode($expression)));
-		} else {
+		if (!$lenient && !self::validatePathString($expression)) {
 			throw new \InvalidArgumentException('Path contains invalid characters: ' . $expression);
 		}
-		
-		$path->leadingDelimiter = StringUtils::startsWith(self::DELIMITER, $expression);
-		$path->endingDelimiter = StringUtils::endsWith(self::DELIMITER, $expression);
-		return $path;
+
+		return new Path(array_map('rawurldecode', explode(self::DELIMITER, $expression)),
+				StringUtils::startsWith(self::DELIMITER, $expression),
+				StringUtils::endsWith(self::DELIMITER, $expression));
 		
 // 		return new Path(explode(self::DELIMITER, $expression));
 	}
@@ -428,6 +372,6 @@ class Path {
 // 	}
 	
 	public static function validatePathString(string $pathString): bool {
-		return (bool) preg_match('#^[a-zA-Z0-9-._~!$&\'()*+,;=:@%/]+$#', $pathString);
+		return (bool) preg_match('#^[a-zA-Z0-9-._~%/]+$#', $pathString);
 	}
 }

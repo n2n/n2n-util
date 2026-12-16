@@ -199,7 +199,7 @@ class Url implements \JsonSerializable, Stringable {
 		return $this->extR($relativeUrl->getPath(), $relativeUrl->getQuery(), $relativeUrl->getFragment());
 	}
 	/**
-	 * @param mixed $pathExt
+	 * @param mixed $pathExt unencoded path part, Path or array of unencoded path parts (see {@link Path::ext()})
 	 * @param mixed $queryExt
 	 * @param string|null $fragment
 	 * @return Url
