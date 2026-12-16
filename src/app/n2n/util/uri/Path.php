@@ -162,22 +162,28 @@ class Path {
 	}
 	
 	/**
-	 * <p>Extends the path with part parts. Passed strings will be interpreted as unencoded path parts. Therefore calls
-	 * like <code>ext('path-part-1/path-part2')</code> are not possible because <code>path-part-1/path-part2</code>
-	 * would be used and encoded as one single path part (<code>path-part-1%2Fpath-part2</code>). That behavior makes 
-	 * this method safer than {@link Path::encExt()} however.</p>
-	 * 
+	 * <p>Extends the path. Passed strings are interpreted leniently as (possibly) encoded paths: they are split by
+	 * <code>/</code> and each part is decoded (see {@link Path::create()} with <code>$lenient = true</code>). Strings
+	 * in arrays are interpreted as unencoded path parts. Passed Paths are appended as they are.</p>
+	 *
+	 * <p>Use an array if a path part contains <code>/</code> or <code>%</code> that must not be interpreted
+	 * (e.g. <code>ext(['a/b'])</code> results in <code>a%2Fb</code>, <code>ext('a/b')</code> in <code>a/b</code>).</p>
+	 *
+	 * <p>The leading delimiter of the first passed path is ignored; the ending delimiter of the last one is
+	 * applied to the result.</p>
+	 *
 	 * <p>
 	 * <strong>Usage examples</strong>
 	 * <pre>
-	 * $path->ext('path-part-1', 'path-part2')
+	 * $path->ext('path-part-1/path-part-2', 'Path%20Part%203')
 	 * </pre>
 	 * <pre>
-	 * $path->ext(array('path-part-1', 'path-part2'))
+	 * $path->ext(array('unencoded part 1', 'unencoded/part 2'))
 	 * </pre>
 	 * </p>
-	 * 
-	 * @param mixed ...$parts Use string, Path or array with string and Path fields.
+	 *
+	 * @param mixed ...$pathPartExts Use string (encoded path), Path or array with string (unencoded path part) and
+	 * 		Path fields.
 	 * @return \n2n\util\uri\Path
 	 */
 	public function ext(mixed ...$pathPartExts): Path {
