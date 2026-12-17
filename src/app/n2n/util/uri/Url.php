@@ -22,6 +22,7 @@
 namespace n2n\util\uri;
 
 use n2n\util\type\ArgUtils;
+use n2n\util\ex\ParseException;
 use Psr\Http\Message\UriInterface;
 use Psr\Http\Message\UriFactoryInterface;
 use Stringable;
@@ -273,19 +274,41 @@ class Url implements \JsonSerializable, Stringable {
 	 * @param $expression
 	 * @return Url|null
 	 */
-	public static function build(mixed $expression, bool $lenient = false): ?Url {
+	public static function build(mixed $expression, bool $lenient = true): ?Url {
 		if ($expression === null || $expression instanceof Url) return $expression;
 
 		return self::create($expression, $lenient);
 	}
 
 	/**
+	 * Same as {@link self::parse()} but throws an {@link \InvalidArgumentException} instead of a
+	 * {@link ParseException}.
+	 *
 	 * @param mixed $expression
+	 * @param bool $lenient
 	 * @return Url
 	 * @throws \InvalidArgumentException
 	 */
-	public static function create(mixed $expression, bool $lenient = false): Url {
-		if ($expression instanceof Url) {
+	public static function create(mixed $expression, bool $lenient = true): Url {
+		if ($expression === null) {
+			return new Url(null, null, new Path([]));
+		}
+
+		try {
+			return self::parse($expression, $lenient);
+		} catch (ParseException $e) {
+			throw new \InvalidArgumentException($e->getMessage(), 0, $e);
+		}
+	}
+
+	/**
+	 * @param mixed $expression Url, Authority, Path, Query, array of unencoded path parts or url string
+	 * @param bool $lenient if true, invalid characters in path and query are tolerated and encoded
+	 * @return Url|null null if the passed expression is null
+	 * @throws ParseException if the passed expression is not a valid url
+	 */
+	public static function parse(mixed $expression, bool $lenient = true): ?Url {
+		if ($expression === null || $expression instanceof Url) {
 			return $expression;
 		}
 
@@ -298,7 +321,7 @@ class Url implements \JsonSerializable, Stringable {
 		}
 
 		if (is_array($expression)) {
-			return new Url(null, null, Path::create($expression));
+			return new Url(null, null, Path::parse($expression));
 		}
 
 		if ($expression instanceof Query) {
@@ -307,7 +330,14 @@ class Url implements \JsonSerializable, Stringable {
 
 		$uriMap = parse_url((string) $expression);
 		if ($uriMap === false) {
-			throw new \InvalidArgumentException('Invalid uri: ' . $expression);
+			throw new ParseException('Invalid uri: ' . $expression);
+		}
+
+		try {
+			$path = isset($uriMap['path']) ? Path::parse($uriMap['path'], $lenient) : null;
+			$query = isset($uriMap['query']) ? Query::parse($uriMap['query'], $lenient) : null;
+		} catch (ParseException $e) {
+			throw new ParseException('Invalid uri: ' . $expression . ' Reason: ' . $e->getMessage(), 0, $e);
 		}
 
 		return new Url($uriMap['scheme'] ?? null,
@@ -316,9 +346,7 @@ class Url implements \JsonSerializable, Stringable {
 								isset($uriMap['user']) ? rawurldecode($uriMap['user']) : null,
 								isset($uriMap['pass']) ? rawurldecode($uriMap['pass']) : null)
 						: null,
-				isset($uriMap['path']) ? Path::create($uriMap['path'], $lenient) : null,
-				isset($uriMap['query']) ? Query::create($uriMap['query'], $lenient) : null,
-				$uriMap['fragment'] ?? null);
+				$path, $query, $uriMap['fragment'] ?? null);
 	}
 
 	/**

@@ -24,6 +24,7 @@ namespace n2n\util\uri;
 use n2n\util\StringUtils;
 use n2n\util\type\ArgUtils;
 use n2n\util\ex\IllegalStateException;
+use n2n\util\ex\ParseException;
 
 class Path {
 	const DELIMITER = '/';
@@ -337,8 +338,35 @@ class Path {
 		return $obj instanceof Path && $obj->__toString() === $this->__toString();
 	}
 	
-	public static function create(mixed $expression, bool $lenient = false): Path {
-		if ($expression instanceof Path) {
+	/**
+	 * Same as {@link self::parse()} but throws an {@link \InvalidArgumentException} instead of a
+	 * {@link ParseException}.
+	 *
+	 * @param mixed $expression
+	 * @param bool $lenient
+	 * @return Path
+	 * @throws \InvalidArgumentException
+	 */
+	public static function create(mixed $expression, bool $lenient = true): Path {
+		if ($expression === null) {
+			return new Path([]);
+		}
+
+		try {
+			return self::parse($expression, $lenient);
+		} catch (ParseException $e) {
+			throw new \InvalidArgumentException($e->getMessage(), 0, $e);
+		}
+	}
+
+	/**
+	 * @param mixed $expression Path, array of unencoded path parts or encoded path string
+	 * @param bool $lenient if true, invalid characters are tolerated and get encoded
+	 * @return Path|null null if the passed expression is null
+	 * @throws ParseException if the passed path string contains invalid characters
+	 */
+	public static function parse(mixed $expression, bool $lenient = true): ?Path {
+		if ($expression === null || $expression instanceof Path) {
 			return $expression;
 		}
 		
@@ -353,7 +381,7 @@ class Path {
 		}
 		
 		if (!$lenient && !self::validatePathString($expression)) {
-			throw new \InvalidArgumentException('Path contains invalid characters: ' . $expression);
+			throw new ParseException('Path contains invalid characters: ' . $expression);
 		}
 
 		return new Path(array_map('rawurldecode', explode(self::DELIMITER, $expression)),

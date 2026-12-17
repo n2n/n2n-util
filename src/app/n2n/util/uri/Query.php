@@ -21,6 +21,8 @@
  */
 namespace n2n\util\uri;
 
+use n2n\util\ex\ParseException;
+
 class Query {
 	private array $attrs = array();
 	private bool $empty = true;
@@ -127,12 +129,35 @@ class Query {
 // 		return $str . '=' . urlencode($value);
 // 	}
 
-	public static function create(mixed $expression, bool $lenient = false): Query {
+	/**
+	 * Same as {@link self::parse()} but throws an {@link \InvalidArgumentException} instead of a
+	 * {@link ParseException}.
+	 *
+	 * @param mixed $expression
+	 * @param bool $lenient
+	 * @return Query
+	 * @throws \InvalidArgumentException
+	 */
+	public static function create(mixed $expression, bool $lenient = true): Query {
 		if ($expression === null) {
-			return new Query(array());
+			return new Query([]);
 		}
-		
-		if ($expression instanceof Query) {
+
+		try {
+			return self::parse($expression, $lenient);
+		} catch (ParseException $e) {
+			throw new \InvalidArgumentException($e->getMessage(), 0, $e);
+		}
+	}
+
+	/**
+	 * @param mixed $expression Query, array of query attributes or query string
+	 * @param bool $lenient if true, the query string is not validated
+	 * @return Query|null null if the passed expression is null
+	 * @throws ParseException if the passed query string is invalid
+	 */
+	public static function parse(mixed $expression, bool $lenient = true): ?Query {
+		if ($expression === null || $expression instanceof Query) {
 			return $expression;
 		}
 	
@@ -142,7 +167,7 @@ class Query {
 
 		if (!$lenient && false === filter_var('http://example.com?' . $expression,
 					FILTER_VALIDATE_URL, FILTER_FLAG_QUERY_REQUIRED)) {
-			throw new \InvalidArgumentException('Invalid query string: ' . $expression);
+			throw new ParseException('Invalid query string: ' . $expression);
 		}
 	
 		$attrs = [];

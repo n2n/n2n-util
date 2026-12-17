@@ -46,9 +46,16 @@ class UrlTest extends TestCase {
 		$this->assertSame('https://user%20name:p%40ss@example.test/a', (string) $url->chPath('/a'));
 	}
 
+
+	function testAuthorityEncoding(): void {
+		$url = Url::create('http://e x ample.com');
+		$this->assertSame('http://e x ample.com', $url->__toString());
+
+	}
+
 	function testPathEncoding(): void {
 		try {
-			$url = Url::create(' javascript:alert(1)');
+			$url = Url::create(' javascript:alert(1)', false);
 			$this->fail('not acceptable scheme');
 		} catch (\Throwable $e) {
 			$this->assertInstanceOf('InvalidArgumentException', $e);
@@ -56,6 +63,10 @@ class UrlTest extends TestCase {
 
 		$url = Url::create('javascript:alert(1)', true);
 		$this->assertSame('javascript', $url->getScheme());
+
+		$url = Url::create(' javascript:alert(1)');
+		$this->assertFalse($url->hasScheme(), 'lenient by default');
+		$this->assertSame('%20javascript%3Aalert%281%29', $url->__toString());
 
 		$url = Url::create("java\tscript:alert(1)", true);
 		$this->assertFalse($url->hasScheme());
