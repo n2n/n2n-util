@@ -303,7 +303,8 @@ class Url implements \JsonSerializable, Stringable {
 
 	/**
 	 * @param mixed $expression Url, Authority, Path, Query, array of unencoded path parts or url string
-	 * @param bool $lenient if true, invalid characters in path and query are tolerated and encoded
+	 * @param bool $lenient if true, invalid characters in path and query are tolerated and encoded. Invalid host
+	 * 		names are always rejected.
 	 * @return Url|null null if the passed expression is null
 	 * @throws ParseException if the passed expression is not a valid url
 	 */
@@ -331,6 +332,10 @@ class Url implements \JsonSerializable, Stringable {
 		$uriMap = parse_url((string) $expression);
 		if ($uriMap === false) {
 			throw new ParseException('Invalid uri: ' . $expression);
+		}
+
+		if (isset($uriMap['host']) && !Authority::validateHost($uriMap['host'])) {
+			throw new ParseException('Invalid uri: ' . $expression . ' Reason: invalid host name: ' . $uriMap['host']);
 		}
 
 		try {

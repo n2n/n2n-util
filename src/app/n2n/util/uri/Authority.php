@@ -36,6 +36,7 @@ class Authority implements Stringable {
 
 	public function __construct(?string $host = null, ?int $port = null, ?string $user = null, ?string $password = null) {
 		ArgUtils::assertTrue($user !== null || $password === null);
+		ArgUtils::assertTrue($host === null || self::validateHost($host));
 
 		$this->user = $user;
 		$this->password = $password;
@@ -123,6 +124,29 @@ class Authority implements Stringable {
 		}
 
 		return $str;
+	}
+
+	/**
+	 * Checks if the passed string is a valid host: a domain name (IDN allowed, labels of letters, digits, hyphens and
+	 * underscores, max. 63 characters per label and 253 in total, optional trailing dot), an IPv4 address or an IPv6
+	 * address in brackets.
+	 *
+	 * @param string $host
+	 * @return bool
+	 */
+	public static function validateHost(string $host): bool {
+		if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
+			return false !== filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6);
+		}
+
+		$asciiHost = idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
+		if ($asciiHost === false) {
+			return false;
+		}
+
+		$asciiHost = rtrim($asciiHost, '.');
+		return strlen($asciiHost) <= 253
+				&& (bool) preg_match('/^[a-z0-9_-]{1,63}(\\.[a-z0-9_-]{1,63})*$/i', $asciiHost);
 	}
 
 	public static function create(mixed $param): Authority {

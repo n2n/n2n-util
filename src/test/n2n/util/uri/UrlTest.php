@@ -3,6 +3,7 @@
 namespace n2n\util\uri;
 
 use PHPUnit\Framework\TestCase;
+use n2n\util\ex\ParseException;
 
 class UrlTest extends TestCase {
 	function testCreateAndAccessComponents(): void {
@@ -48,8 +49,8 @@ class UrlTest extends TestCase {
 
 
 	function testAuthorityEncoding(): void {
-		$url = Url::create('http://e x ample.com');
-		$this->assertSame('http://e x ample.com', $url->__toString());
+		$this->expectException(\InvalidArgumentException::class);
+		Url::create('http://e x ample.com');
 
 	}
 
@@ -76,5 +77,34 @@ class UrlTest extends TestCase {
 		$url = Url::create('JaVaScRiPt:alert%281%29');
 		$this->assertSame('JaVaScRiPt', $url->getScheme());
 		$this->assertSame('JaVaScRiPt:alert%281%29', $url->__toString());
+	}
+
+	function testValidHosts(): void {
+		foreach (['https://example.com/a', 'https://EXAMPLE.com', 'https://exämple.com/a', 'https://a_b.example.com',
+				'https://localhost:8080/', 'https://1.2.3.4/a', 'https://[::1]:8080/a', 'https://example.com./a',
+				'https://user:pass@example.com/a'] as $str) {
+			$this->assertTrue(Url::parse($str)->getAuthority()->hasHost(), $str);
+		}
+	}
+
+	function testInvalidHostsRejected(): void {
+		foreach (['https://ex ample.com/a', 'https://ex<ample.com/', 'https://ex%41mple.com/', 'https://-a.com/',
+				'https://x..y/', 'https://[1.2.3.4]/', 'https://' . str_repeat('a', 64) . '.com/'] as $str) {
+			foreach ([true, false] as $lenient) {
+				try {
+					Url::parse($str, $lenient);
+					$this->fail('Host should be invalid: ' . $str);
+				} catch (ParseException $e) {
+					$this->assertStringContainsString('invalid host name', $e->getMessage());
+				}
+
+				try {
+					Url::create($str, $lenient);
+					$this->fail('Host should be invalid: ' . $str);
+				} catch (\InvalidArgumentException $e) {
+					$this->assertInstanceOf(ParseException::class, $e->getPrevious());
+				}
+			}
+		}
 	}
 }
