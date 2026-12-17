@@ -224,8 +224,12 @@ class StringUtils {
 		if ($serializedStr == self::SER_FALSE) {
 			return false;
 		}
-		
-		$obj = @unserialize($serializedStr, $options);
+
+		try {
+			$obj = @unserialize($serializedStr, $options);
+		} catch (\Throwable $e) {
+			throw new UnserializationFailedException($e->getMessage(), previous: $e);
+		}
 		
 		if ($obj === false && $err = error_get_last()) {
 			throw new UnserializationFailedException($err['message']);
