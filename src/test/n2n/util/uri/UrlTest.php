@@ -48,6 +48,7 @@ class UrlTest extends TestCase {
 	}
 
 
+
 	function testAuthorityEncoding(): void {
 		$this->expectException(\InvalidArgumentException::class);
 		Url::create('http://e x ample.com');
@@ -106,5 +107,31 @@ class UrlTest extends TestCase {
 				}
 			}
 		}
+	}
+
+	/**
+	 * @throws ParseException
+	 */
+	function testValidSchemes(): void {
+		foreach (['https://example.com/a' => 'https', 'HTTPS://example.com/a' => 'HTTPS', 'mailto:a@b.c' => 'mailto',
+				'svn+ssh://example.com/a' => 'svn+ssh', 'a.b-c://example.com/a' => 'a.b-c', 'x1:y' => 'x1'] as $str => $scheme) {
+			$this->assertSame($scheme, Url::parse($str)->getScheme(), $str);
+		}
+	}
+
+	function testInvalidSchemesRejected(): void {
+		foreach (['1abc://example.com/', '-x:y', '+x:y', '.x:y'] as $str) {
+			foreach ([true, false] as $lenient) {
+				try {
+					Url::parse($str, $lenient);
+					$this->fail('Scheme should be invalid: ' . $str);
+				} catch (ParseException $e) {
+					$this->assertStringContainsString('invalid scheme', $e->getMessage());
+				}
+			}
+		}
+
+		$this->expectException(\InvalidArgumentException::class);
+		Url::create('1abc://example.com/');
 	}
 }

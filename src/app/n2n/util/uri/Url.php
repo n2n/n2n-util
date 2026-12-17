@@ -334,6 +334,10 @@ class Url implements \JsonSerializable, Stringable {
 			throw new ParseException('Invalid uri: ' . $expression);
 		}
 
+		if (isset($uriMap['scheme']) && !self::validateScheme($uriMap['scheme'])) {
+			throw new ParseException('Invalid uri: ' . $expression . ' Reason: invalid scheme: ' . $uriMap['scheme']);
+		}
+
 		if (isset($uriMap['host']) && !Authority::validateHost($uriMap['host'])) {
 			throw new ParseException('Invalid uri: ' . $expression . ' Reason: invalid host name: ' . $uriMap['host']);
 		}
@@ -352,6 +356,17 @@ class Url implements \JsonSerializable, Stringable {
 								isset($uriMap['pass']) ? rawurldecode($uriMap['pass']) : null)
 						: null,
 				$path, $query, $uriMap['fragment'] ?? null);
+	}
+
+	/**
+	 * Checks if the passed string is a valid scheme according to RFC 3986: a letter followed by letters, digits,
+	 * <code>+</code>, <code>-</code> or <code>.</code>.
+	 *
+	 * @param string $scheme
+	 * @return bool
+	 */
+	public static function validateScheme(string $scheme): bool {
+		return (bool) preg_match('/^[a-z][a-z0-9+.-]*$/i', $scheme);
 	}
 
 	/**
