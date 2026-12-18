@@ -69,13 +69,14 @@ class FileResourceStream extends ResourceStream implements InputStream, OutputSt
 		return IoUtils::fread($this->getResource(), $length);
 	}
 	
-	public function close() {
-		if (!$this->isOpen()) return;
-		
+	public function close(): static {
+		if (!$this->isOpen()) return $this;
+
 		if (!empty($this->lock)) {
 			IoUtils::flock($this->getResource(), LOCK_UN);
 		}
-		
+
 		parent::close();
+		return $this;
 	}
 }

@@ -35,13 +35,11 @@ class ResourceStream implements InputStream, OutputStream {
 	/**
 	 * @see \n2n\util\io\stream\Stream::isOpen()
 	 */
-	public function isOpen() {
+	public function isOpen(): bool {
 		return $this->resource !== null;
 	}
-	/**
-	 * @see \n2n\util\io\stream\Stream::getResource()
-	 */
-	public function getResource() {
+
+	public function getResource(): mixed {
 		if ($this->resource === null) {
 			throw new StreamResourceUnavailbaleException('Io file stream closed');
 		}
@@ -51,8 +49,9 @@ class ResourceStream implements InputStream, OutputStream {
 	/**
 	 * @see \n2n\util\io\stream\OutputStream::write()
 	 */
-	public function write(string $contents) {
+	public function write(string $contents): static {
 		IoUtils::fwrite($this->getResource(), $contents);
+		return $this;
 	}
 	
 	public function read($length = null) {
@@ -68,18 +67,21 @@ class ResourceStream implements InputStream, OutputStream {
 		fseek($this->getResource(), 0);
 	}
 	
-	public function close() {
-		if (!$this->isOpen()) return;
-	
+	public function close(): static {
+		if (!$this->isOpen()) return $this;
+
 		fclose($this->resource);
 		$this->resource = null;
+		return $this;
 	}
-	
-	public function flush() { }
+
+	public function flush(): static {
+		return $this;
+	}
 	/* (non-PHPdoc)
 	 * @see \n2n\util\io\stream\Stream::hasResource()
 	 */
-	public function hasResource() {
+	public function hasResource(): bool {
 		return $this->resource !== null;
 	}
 	/* (non-PHPdoc)

@@ -49,20 +49,21 @@ class StringInputStream implements InputStream {
 	/* (non-PHPdoc)
 	 * @see \n2n\util\io\stream\Stream::isOpen()
 	 */
-	public function isOpen() {
+	public function isOpen(): bool {
 		return true;
 	}
 
 	/* (non-PHPdoc)
 	 * @see \n2n\util\io\stream\Stream::close()
 	 */
-	public function close() {
+	public function close(): static {
+		return $this;
 	}
 	/**
 	 * {@inheritDoc}
 	 * @see \n2n\util\io\stream\Stream::hasResource()
 	 */
-	public function hasResource() {
+	public function hasResource(): bool {
 		throw new NotYetImplementedException();
 	}
 
@@ -70,7 +71,7 @@ class StringInputStream implements InputStream {
 	 * {@inheritDoc}
 	 * @see \n2n\util\io\stream\Stream::getResource()
 	 */
-	public function getResource() {
+	public function getResource(): mixed {
 		throw new NotYetImplementedException();
 	}
 

@@ -27,9 +27,9 @@ interface OutputStream extends Stream {
 	 * @param string $contents
 	 * @throws \n2n\util\io\IoException
 	 */
-	public function write(string $contents);
+	public function write(string $contents): static;
 	/**
 	 * @throws \n2n\util\io\IoException
 	 */
-	public function flush();
+	public function flush(): static;
 }

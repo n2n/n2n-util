@@ -22,22 +22,16 @@
 namespace n2n\util\io\stream;
 
 interface Stream {
-	/**
-	 * @return boolean
-	 */
-	public function isOpen();
+	public function isOpen(): bool;
 	/**
 	 * @throws \n2n\util\io\IoException
 	 */
-	public function close();
-	/**
-	 * @return boolean 
-	 */
-	public function hasResource();
+	public function close(): static;
+	public function hasResource(): bool;
 	/**
 	 * @return resource
-	 * @throws StreamResourceUnavailbaleException  
+	 * @throws StreamResourceUnavailbaleException
 	 */
-	public function getResource();
+	public function getResource(): mixed;
 	
 }
